@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>workflow</title>
+<style>
+  :root {
+    --bg: var(--openidea-bg, #ffffff);
+    --bg-elevated: var(--openidea-bg-elevated, #f5f5f5);
+    --fg: var(--openidea-fg, #1f1f1f);
+    --fg-muted: var(--openidea-fg-muted, #6e6e6e);
+    --border: var(--openidea-border, #d0d0d0);
+    --accent: var(--openidea-accent, #3574f0);
+    --bg-selected: var(--openidea-bg-selected, rgba(53,116,240,.15));
+    --bg-hover: var(--openidea-bg-hover, rgba(128,128,128,.12));
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--fg);
+    font-family: var(--openidea-font-ui, system-ui, sans-serif);
+    font-size: 13px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  #searchbar {
+    flex: none; padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+  #search {
+    width: 100%;
+    background: var(--openidea-bg-input, var(--bg));
+    color: var(--fg);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 3px 8px; font: inherit;
+    outline: none;
+  }
+  #search:focus { border-color: var(--accent); }
+  #search::placeholder { color: var(--fg-muted); }
+  #list-wrap { flex: 1; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td {
+    text-align: left; padding: 3px 8px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  thead th {
+    position: sticky; top: 0; z-index: 1;
+    background: var(--bg-elevated);
+    color: var(--fg-muted); font-weight: 600; font-size: 11px;
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+  }
+  /* 列宽：name / id / 路径，宽度由拖拽表头分隔线改变 */
+  col.c-name { width: 25%; }
+  col.c-id   { width: 25%; }
+  col.c-rel  { width: 50%; }
+  /* 表头里的拖拽把手 */
+  th .grip {
+    position: absolute; top: 0; right: -3px; width: 7px; height: 100%;
+    cursor: col-resize; z-index: 2;
+  }
+  th .grip:hover { background: var(--accent); opacity: .6; }
+  th { position: relative; }
+  th.dragging { color: var(--accent); }
+  td.mono { font-family: var(--openidea-font-mono, Consolas, monospace); font-size: 11px; }
+  td.muted { color: var(--fg-muted); }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--bg-hover); }
+  tbody tr.sel { background: var(--bg-selected); }
+  #empty {
+    padding: 14px 10px; color: var(--fg-muted);
+    text-align: center;
+  }
+  #statusbar {
+    flex: none; border-top: 1px solid var(--border);
+    padding: 2px 8px; color: var(--fg-muted); font-size: 11px;
+    background: var(--bg-elevated); min-height: 20px;
+  }
+</style>
+</head>
+<body>
+<div id="searchbar">
+  <input id="search" type="text" placeholder="按 id 或 name 搜索…" spellcheck="false" />
+</div>
+<div id="list-wrap">
+  <table>
+    <colgroup><col class="c-name" /><col class="c-id" /><col class="c-rel" /></colgroup>
+    <thead>
+      <tr><th>name<span class="grip" data-col="0"></span></th><th>id<span class="grip" data-col="1"></span></th><th>路径<span class="grip" data-col="2"></span></th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="empty" class="hidden"></div>
+</div>
+<div id="statusbar"><span id="status">加载中…</span></div>
+
+<script>
+(function () {
+  "use strict";
+  var api = window.openidea;
+  var rowsEl = document.getElementById("rows");
+  var emptyEl = document.getElementById("empty");
+  var statusEl = document.getElementById("status");
+  var searchEl = document.getElementById("search");
+
+  var entries = [];   // [{path, file, id, name}]
+  var query = "";
+  var selectedPath = null;
+
+  function setStatus(text) { statusEl.textContent = text; }
+
+  function showEmpty(text) {
+    emptyEl.textContent = text;
+    emptyEl.classList.remove("hidden");
+  }
+  function hideEmpty() { emptyEl.classList.add("hidden"); }
+
+  function matches(e) {
+    if (!query) return true;
+    // 按 id 或 name（也放宽到文件名）不区分大小写地过滤
+    return (e.id || "").toLowerCase().indexOf(query) >= 0
+        || (e.name || "").toLowerCase().indexOf(query) >= 0
+        || (e.file || "").toLowerCase().indexOf(query) >= 0;
+  }
+
+  function render() {
+    rowsEl.textContent = "";
+    var shown = 0;
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      if (!matches(e)) continue;
+      shown++;
+      var tr = document.createElement("tr");
+      tr.dataset.path = e.path;
+
+      var tdName = document.createElement("td");
+      tdName.textContent = e.name || "—";
+      tdName.title = e.name || "";
+      if (!e.id && !e.name) tdName.classList.add("muted");
+      tr.appendChild(tdName);
+
+      var tdId = document.createElement("td");
+      tdId.className = "mono";
+      tdId.textContent = e.id || "—";
+      tdId.title = e.id || "";
+      if (!e.id) tdId.classList.add("muted");
+      tr.appendChild(tdId);
+
+      var tdRel = document.createElement("td");
+      tdRel.className = "mono muted";
+      tdRel.textContent = e.rel || e.path || "";
+      tdRel.title = e.path || "";
+      tr.appendChild(tdRel);
+
+      if (e.path === selectedPath) tr.classList.add("sel");
+      tr.addEventListener("click", function () {
+        selectedPath = this.dataset.path;
+        var trs = rowsEl.querySelectorAll("tr.sel");
+        for (var k = 0; k < trs.length; k++) trs[k].classList.remove("sel");
+        this.classList.add("sel");
+      });
+      tr.addEventListener("dblclick", function () {
+        // 组件端：host::open_editor(path)（.bpmn 的默认编辑器就是 BPMN 预览）
+        if (api && api.postMessage) api.postMessage("open:" + this.dataset.path);
+      });
+      rowsEl.appendChild(tr);
+    }
+
+    if (entries.length === 0) {
+      hideEmpty();
+      showEmpty("工程里没有找到 .bpmn 文件。");
+      setStatus("0 个流程");
+    } else if (shown === 0) {
+      hideEmpty();
+      showEmpty("没有匹配「" + query + "」的流程。");
+      setStatus("0 / " + entries.length + " 个流程");
+    } else {
+      hideEmpty();
+      setStatus(query ? shown + " / " + entries.length + " 个流程" : shown + " 个流程");
+    }
+  }
+
+  function onComponentMessage(text) {
+    if (typeof text !== "string") return;
+    var msg;
+    try { msg = JSON.parse(text); } catch (_) { return; }
+    if (!msg || msg.op !== "entries" || !Array.isArray(msg.entries)) return;
+    entries = msg.entries;
+    render();
+  }
+
+  function requestList() {
+    if (api && api.postMessage) api.postMessage('{"op":"list"}');
+    else setStatus("openidea API 不可用");
+  }
+
+  if (api && api.onMessage) api.onMessage(onComponentMessage);
+
+  searchEl.addEventListener("input", function () {
+    query = this.value.trim().toLowerCase();
+    render();
+  });
+  // Escape 清空搜索
+  searchEl.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") {
+      this.value = "";
+      query = "";
+      render();
+      ev.stopPropagation();
+    }
+  });
+
+  // ---- 列宽拖拽：拖表头分隔线调整列宽，宽度记入 localStorage ----
+  (function initColResize() {
+    var cols = document.querySelectorAll("colgroup col");
+    var table = document.querySelector("table");
+    var STORE_KEY = "bpmn.workflow.colwidths";
+    var MIN_W = 40;
+
+    // 恢复上次的列宽
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+      if (Array.isArray(saved) && saved.length === cols.length) {
+        var total = table.clientWidth || 1;
+        for (var i = 0; i < cols.length; i++) {
+          cols[i].style.width = Math.max(MIN_W, Math.round(saved[i] * total)) + "px";
+        }
+      }
+    } catch (_) { /* 忽略损坏的存储 */ }
+
+    function saveWidths() {
+      try {
+        var total = table.clientWidth || 1;
+        var fr = [];
+        for (var i = 0; i < cols.length; i++) {
+          fr.push((parseFloat(cols[i].style.width) || cols[i].getBoundingClientRect().width) / total);
+        }
+        localStorage.setItem(STORE_KEY, JSON.stringify(fr));
+      } catch (_) { /* 隐私模式等 */ }
+    }
+
+    var grips = document.querySelectorAll("th .grip");
+    for (var g = 0; g < grips.length; g++) {
+      grips[g].addEventListener("mousedown", startDrag);
+    }
+
+    function startDrag(ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var colIdx = parseInt(this.dataset.col, 10);
+      var col = cols[colIdx];
+      var startX = ev.clientX;
+      var startW = col.getBoundingClientRect().width;
+      var th = this.parentElement;
+      th.classList.add("dragging");
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+
+      function onMove(mev) {
+        // 最后一列不设下限（由其它列挤出空间），其余列保住 MIN_W
+        var w = startW + (mev.clientX - startX);
+        if (colIdx < cols.length - 1) w = Math.max(MIN_W, w);
+        else w = Math.max(60, w);
+        col.style.width = Math.round(w) + "px";
+      }
+      function onUp() {
+        document.removeEventListener("mousemove", onMove);
+        document.removeEventListener("mouseup", onUp);
+        th.classList.remove("dragging");
+        document.body.style.cursor = "";
+        document.body.style.userSelect = "";
+        saveWidths();
+      }
+      document.addEventListener("mousemove", onMove);
+      document.addEventListener("mouseup", onUp);
+    }
+  })();
+
+  // 页面可能比首次扫描先加载好：主动要一次数据。
+  requestList();
+})();
+</script>
+</body>
+</html>

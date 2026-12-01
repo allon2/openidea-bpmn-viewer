@@ -1,0 +1,56 @@
+id = "wangsl.bpmn-viewer"
+name = "BPMN Viewer"
+version = "0.1.0"
+description = "Preview of BPMN 2.0 process diagrams (Activiti/Flowable/Camunda). Renders the BPMNDI layout beside the XML; auto-lays out processes that have no diagram section. The toolbar 保存 button writes edits back to the document and saves them to disk."
+authors = ["wangsl"]
+license = "MIT"
+homepage = "https://github.com/wangsl/openidea-bpmn-viewer"
+change-notes = "0.1.0 — 首个版本：BPMN 流程图预览与可视化编辑、WorkFlow 工具窗口、查看源码（在内置文本编辑器打开）。"
+categories = ["tools", "frameworks"]
+# ^1.19（OpenIDEA 0.1.56+）：openIn 菜单与 editor.open-as-text 都是 API 1.19。
+engines.openidea = "^1.19"
+wasm = "dist/plugin.wasm"
+activation = ["on-view:bpmn", "on-view:workflow"]
+
+[capabilities]
+# ide.commands：执行 IDE 的 Save All，把文档保存到磁盘。
+# events：订阅 file-saved，确认文件真的落盘了再回报页面。
+# project.read：「工作流」工具窗口要扫描工程里的 .bpmn 文件。
+required = ["ide.commands", "events", "project.read"]
+# 复制图片按钮用到页面剪贴板；未授权时仅该按钮不可用，其余功能不受影响。
+optional = ["clipboard"]
+
+[[contributes.commands]]
+id = "save"
+title = "BPMN Viewer: Save Preview to Disk"
+category = "BPMN Viewer"
+
+# Open In › 子菜单（API 1.19）里的「WorkFlow」：把右侧工具窗口带到前台。
+# when 无法按所选文件类型过滤（上下文键里没有路径/扩展名），故对所有文件可见。
+[[contributes.commands]]
+id = "show-workflow"
+title = "BPMN Viewer: Show WorkFlow"
+category = "BPMN Viewer"
+
+[[contributes.menus]]
+menu = "openIn"
+command = "show-workflow"
+
+# 右侧工具窗口：列出工程里能查到的所有 .bpmn 文件（含 process id/name），
+# 顶部有搜索框，可按 id 或 name 过滤；双击打开预览。
+[[contributes.views]]
+id = "workflow"
+title = "workflow"
+location = "right"
+web = "web/workflow.html"
+
+# layout = "tab"：预览占独立标签页。「查看源码」用 editor.open-as-text
+# （API 1.19）在内置文本编辑器打开文件——只有在 tab 布局下这才会开出一个
+# 真正的文本编辑器标签；preview/split 布局下该标签被预览包住，只会重新聚焦。
+[[contributes.customEditors]]
+id = "bpmn"
+title = "BPMN Preview"
+patterns = ["*.bpmn", "*.bpmn20.xml", "*.bpmn.xml"]
+priority = "default"
+layout = "tab"
+web = "web/index.html"

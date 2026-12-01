@@ -1,0 +1,12 @@
+# Build outputs
+/target
+/dist
+
+# Publisher key (never commit)
+*.key
+
+# Editor / OS noise
+.idea/
+.vscode/
+*.swp
+.DS_Store

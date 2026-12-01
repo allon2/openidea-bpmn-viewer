@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>BPMN Preview</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="toolbar">
+  <span id="title">BPMN Preview</span>
+  <span id="dirty-star" class="hidden" title="预览中的修改尚未写回文档（点击「保存」写回）">*</span>
+  <span class="spacer"></span>
+  <button id="zoom-out" title="缩小">−</button>
+  <span id="zoom-level">100%</span>
+  <button id="zoom-in" title="放大">+</button>
+  <button id="zoom-fit" title="适应窗口">适应</button>
+  <button id="save-doc" class="primary" title="把预览中的修改写回文档并保存到文件">保存</button>
+  <button id="reload" title="从文档重新加载（放弃预览中未保存的修改）">重新加载</button>
+  <button id="toggle-details" title="显示/隐藏明细">明细</button>
+  <button id="toggle-source" title="在 IDE 的内置文本编辑器中打开该文件（F4 / Ctrl+F 可在页面内查看源码）">查看源码</button>
+  <button id="copy-image" title="把流程图作为 PNG 复制到剪贴板（可直接粘贴到聊天、Word 等）">复制图片</button>
+  <button id="export-svg" title="导出 SVG">导出 SVG</button>
+</div>
+
+<div id="hints">
+  <span id="hints-short">拖动节点可移动位置（连线自动伸缩）· ＋节点 / ＋连线 在画布上新增 · 选中后右上角可删除</span>
+  <span id="hints-full" class="hidden">
+    <b>拖动节点</b>：按住节点拖动即可移动，与之相连的连线会自动伸缩；连线上的折点会保持原有走线形状。<br />
+    <b>＋ 节点</b>：先在下拉框选节点类型，再点「＋ 节点」，最后在画布空白处点击即可放置。<br />
+    <b>＋ 连线</b>：点「＋ 连线」后，先点源节点、再点目标节点，连线会自动生成并接好；Esc 取消。<br />
+    <b>走线方式</b>：连线按文件中定义的走线绘制；没有图形信息时自动按 90 度折线布线。<br />
+    <b>删除</b>：选中节点或连线后，画布右上角出现「删除」按钮，点一次变成「确认删除」，再点一次才真正删除；删除节点会一并删掉与它相连的连线。<br />
+    <b>快捷键</b>：F4 切换流程图/源码，Ctrl+S 保存，Ctrl+F 源码内查找（Enter 下一个 / Shift+Enter 上一个），Delete 删除选中项，Esc 取消当前操作。
+  </span>
+  <button id="hints-toggle" title="展开/收起使用说明">?</button>
+</div>
+
+<div id="main">
+  <div id="canvas-wrap">
+    <div id="empty" class="hidden">没有可显示的流程图。</div>
+    <svg id="canvas" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="canvas-tools">
+      <select id="add-node-type" title="要新增的节点类型">
+        <option value="userTask">用户任务</option>
+        <option value="serviceTask">服务任务</option>
+        <option value="scriptTask">脚本任务</option>
+        <option value="manualTask">人工任务</option>
+        <option value="receiveTask">接收任务</option>
+        <option value="task">任务</option>
+        <option value="callActivity">调用活动</option>
+        <option value="startEvent">开始事件</option>
+        <option value="endEvent">结束事件</option>
+        <option value="exclusiveGateway">排他网关</option>
+        <option value="parallelGateway">并行网关</option>
+        <option value="inclusiveGateway">包容网关</option>
+      </select>
+      <button id="add-node" title="在画布上点击的位置新增所选类型的节点">＋ 节点</button>
+      <button id="add-flow" title="先点源节点，再点目标节点，新增连线">＋ 连线</button>
+      <button id="cancel-add" class="hidden" title="取消（Esc）">取消</button>
+      <button id="delete-el" class="hidden" title="删除选中的节点或连线（需要确认）">删除</button>
+    </div>
+  </div>
+  <div id="source-wrap" class="hidden">
+    <div id="find-bar" class="hidden">
+      <input id="find-input" type="text" placeholder="查找…" spellcheck="false" />
+      <span id="find-count">0/0</span>
+      <button id="find-prev" title="上一个匹配（Shift+Enter）">↑</button>
+      <button id="find-next" title="下一个匹配（Enter）">↓</button>
+      <button id="find-close" title="关闭（Esc）">×</button>
+    </div>
+    <div id="source-body">
+      <div id="source-hl" aria-hidden="true"><div id="source-hl-inner"></div></div>
+      <textarea id="source" spellcheck="false" wrap="off"></textarea>
+    </div>
+  </div>
+  <div id="details" class="hidden">
+    <div class="details-head">流程明细</div>
+    <div id="details-body"></div>
+  </div>
+</div>
+
+<div id="statusbar"><span id="status"></span></div>
+
+<script src="app.js"></script>
+</body>
+</html>

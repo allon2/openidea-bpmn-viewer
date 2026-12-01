@@ -1,0 +1,25 @@
+[package]
+name = "openidea-plugin-bpmn-viewer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+# sdk/ 是 junction 指向的独立 SDK 包（自带 [workspace]），排除以免嵌套。
+exclude = ["sdk"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# 发布用依赖：SDK 锁在与 engines.openidea 匹配的 release tag 上。
+# 本地开发想用 IDE checkout 里的 SDK 时，临时换回 path：
+#   openidea-plugin = { path = "../.tmp-openidea-src/sdk/rust/openidea-plugin" }
+openidea-plugin = { git = "https://github.com/l0ng-ai/openidea", tag = "v0.1.56" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"
