@@ -72,28 +72,64 @@ fn extract_attr(tag: &str, attr: &str) -> Option<String> {
     None
 }
 
-/// 提取文本里所有 `<process …>` 的 (id, name)。不依赖 XML 解析器：
-/// wasm 里省依赖，且容忍文件其余部分不完整。
+/// 提取文本里所有 `<process …>`（含 `<bpmn:process` 等命名空间前缀写法）
+/// 的 (id, name)。不依赖 XML 解析器：wasm 里省依赖，且容忍文件其余部分
+/// 不完整。
 fn parse_processes(text: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let mut from = 0;
-    while let Some(pos) = text[from..].find("<process") {
+    // `<process` 及 `<前缀:process`（BPMN 常见 `<bpmn:process`；扫描时
+    // 对每个 `<` 处判断其后是否为 `[:A-Za-z_]?process` + 边界，这里直接
+    // 同时扫两种形态：裸标签和带前缀标签（前缀须是合法 NCName）。
+    while let Some(pos) = text[from..].find('<') {
         let abs = from + pos;
-        let rest = &text[abs..];
-        let after = &rest["<process".len()..];
-        // 只认 <process 后跟空白或 > 的（排除 <processRef 之类）
-        let is_tag = after.starts_with('>') || after.starts_with(|c: char| c.is_ascii_whitespace());
-        if is_tag {
-            let end = abs + "<process".len() + after.find('>').unwrap_or(after.len());
-            let tag = &text[abs..end];
-            out.push((
-                extract_attr(tag, "id").unwrap_or_default(),
-                extract_attr(tag, "name").unwrap_or_default(),
-            ));
+        let rest = &text[abs + 1..];
+        // 形如 `process` 或 `xxx:process`，后跟空白/`>`/`/` 才算开标签
+        let name = take_qname_element(rest, "process");
+        if let Some(len) = name {
+            let after = &rest[len..];
+            let is_tag = after.starts_with('>')
+                || after.starts_with('/')
+                || after.starts_with(|c: char| c.is_ascii_whitespace());
+            if is_tag {
+                let end = abs + 1 + len + after.find('>').unwrap_or(after.len());
+                let tag = &text[abs..end];
+                out.push((
+                    extract_attr(tag, "id").unwrap_or_default(),
+                    extract_attr(tag, "name").unwrap_or_default(),
+                ));
+            }
         }
-        from = abs + "<process".len();
+        from = abs + 1;
     }
     out
+}
+
+/// `rest` 以 `process` 或 `前缀:process` 开头时返回消耗的长度；前缀须为
+/// `[A-Za-z_][A-Za-z0-9_.-]*`（NCName 的宽松版），避免把 `<xprocess`、
+/// `<my-process` 之类误认成 `<process`。
+fn take_qname_element(rest: &str, local: &str) -> Option<usize> {
+    if rest.starts_with(local) {
+        return Some(local.len());
+    }
+    let colon = rest.find(':')?;
+    if !rest[colon + 1..].starts_with(local) {
+        return None;
+    }
+    let prefix = &rest[..colon];
+    let mut chars = prefix.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_alphabetic() || c == '_' => {}
+        _ => return None,
+    }
+    if prefix
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.' || c == '-')
+    {
+        Some(colon + 1 + local.len())
+    } else {
+        None
+    }
 }
 
 impl BpmnViewer {

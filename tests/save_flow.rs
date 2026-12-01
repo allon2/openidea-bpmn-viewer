@@ -235,4 +235,39 @@ mod workflow {
         assert!(json.contains("\"file\":\"weird.bpmn\""), "{json}");
         assert!(json.contains("\"id\":\"\""), "{json}");
     }
+
+    #[test]
+    fn prefixed_process_tags_are_recognized() {
+        // PR #409 审核 P3：Camunda/Activiti 常见 `<bpmn:process` 写法，
+        // id/name 也要能取到；且不能把 `<xprocess`、`<my-process` 误认。
+        let mock = MockHost::install().with_capabilities(&["project.read", "events"]);
+        mock.add_file(
+            "prefixed.bpmn",
+            r#"<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL">
+  <bpmn:process id="ExpectedProcess" name="ExpectedProcessName" isExecutable="true"/>
+</bpmn:definitions>"#,
+        );
+        mock.add_file(
+            "camunda_ns.bpmn",
+            r#"<camunda:definitions xmlns:camunda="http://camunda.org/schema/1.0/bpmn">
+  <camunda:process id="CamundaProc" name="Camunda 流程"/>
+</camunda:definitions>"#,
+        );
+        mock.add_file(
+            "lookalike.bpmn",
+            r#"<xprocess id="no"/><my-process id="no2"/><processRef id="no3"/>"#,
+        );
+
+        let mut plugin = plugin();
+        let json = list(&mut plugin, &mock).expect("应回传 entries");
+
+        assert!(json.contains("\"id\":\"ExpectedProcess\""), "{json}");
+        assert!(json.contains("\"name\":\"ExpectedProcessName\""), "{json}");
+        assert!(json.contains("\"id\":\"CamundaProc\""), "{json}");
+        assert!(json.contains("\"name\":\"Camunda 流程\""), "{json}");
+        // 相似标签不该被当成 <process>
+        assert!(!json.contains("\"id\":\"no\""), "{json}");
+        assert!(!json.contains("\"id\":\"no2\""), "{json}");
+        assert!(!json.contains("\"id\":\"no3\""), "{json}");
+    }
 }

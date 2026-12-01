@@ -2169,6 +2169,10 @@
     state.fileName = name || "";
     if (typeof version === "number") state.version = version;
     state.editing = false;
+    // 「预览里是否有未写回的改动」必须在替换文档基线（state.docText）之前
+    // 判断：先用新文档算 pending 会把干净的预览误判成 dirty，进而让
+    // 「保存」用旧内容覆盖外部修改（PR 审核 P2）。
+    var pending = external && state.source !== state.docText;
     state.docText = xml || "";
     if (!external) {
       state.source = state.docText;      // 初始加载：预览 = 文档
@@ -2179,19 +2183,17 @@
       updateDirtyMarker();
       updateSourceView();
       renderFromText(state.source);
+    } else if (!pending) {
+      // 外部修改、预览本来是干净的：跟随新文档，保持干净
+      state.source = state.docText;
+      state.previewValid = true;
+      updateSourceView();
+      renderFromText(state.source, true);
     } else {
-      // 外部修改：若预览中还有未写回的改动，保留预览内容，只更新文档基线
-      var pending = state.source !== state.docText;
-      state.docText = xml || "";
-      if (!pending) {
-        state.source = state.docText;
-        state.previewValid = true;
-        updateSourceView();
-        renderFromText(state.source, true);
-      } else {
-        updateDirtyMarker();
-        setStatus("文档已在别处修改；预览中的改动仍保留，点「保存」会覆盖文档内容。", true);
-      }
+      // 外部修改且预览确有未写回的改动：保留预览内容，只更新文档基线，
+      // 并明确提示保存会覆盖外部修改（冲突由用户决定）。
+      updateDirtyMarker();
+      setStatus("文档已在别处修改；预览中的改动仍保留，点「保存」会覆盖文档内容。", true);
     }
   }
 
