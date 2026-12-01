@@ -26,7 +26,7 @@ fn save_message_executes_file_save_and_reports_back() {
     let mut plugin = BpmnViewer::default();
     plugin
         .activate(&openidea_plugin::Context {
-            plugin_id: "wangsl.bpmn-viewer".into(),
+            plugin_id: "allon2.bpmn-viewer".into(),
             plugin_version: "0.2.0".into(),
             api_version: "1.18".into(),
             capabilities: vec!["ide.commands".into()],
@@ -56,7 +56,7 @@ fn save_without_permission_reports_denied_to_the_page() {
     let mut plugin = BpmnViewer::default();
     plugin
         .activate(&openidea_plugin::Context {
-            plugin_id: "wangsl.bpmn-viewer".into(),
+            plugin_id: "allon2.bpmn-viewer".into(),
             plugin_version: "0.2.0".into(),
             api_version: "1.18".into(),
             capabilities: vec![],
@@ -86,7 +86,7 @@ fn file_saved_for_another_file_keeps_waiting() {
     let mut plugin = BpmnViewer::default();
     plugin
         .activate(&openidea_plugin::Context {
-            plugin_id: "wangsl.bpmn-viewer".into(),
+            plugin_id: "allon2.bpmn-viewer".into(),
             plugin_version: "0.2.0".into(),
             api_version: "1.18".into(),
             capabilities: vec!["ide.commands".into()],
@@ -122,7 +122,7 @@ mod workflow {
     fn plugin() -> BpmnViewer {
         let mut p = BpmnViewer::default();
         p.activate(&openidea_plugin::Context {
-            plugin_id: "wangsl.bpmn-viewer".into(),
+            plugin_id: "allon2.bpmn-viewer".into(),
             plugin_version: "0.2.0".into(),
             api_version: "1.18".into(),
             capabilities: vec!["project.read".into(), "events".into()],

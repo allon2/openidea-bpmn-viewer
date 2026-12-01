@@ -1,11 +1,16 @@
 id = "allon2.bpmn-viewer"
 name = "BPMN Viewer"
 version = "0.1.0"
+# Overview / What's New 用 Markdown 文件（插件 API 1.18+）：
+# 插件详情页按 Markdown 渲染，并按 UI 语言自动选用 description.zh-CN.md、
+# CHANGELOG.zh-CN.md 等同名本地化文件；纯文本 description/change-notes 作兜底。
 description = "Preview of BPMN 2.0 process diagrams (Activiti/Flowable/Camunda). Renders the BPMNDI layout beside the XML; auto-lays out processes that have no diagram section. The toolbar 保存 button writes edits back to the document and saves them to disk."
-authors = ["wangsl"]
+description-file = "description.md"
+authors = ["allon2"]
 license = "MIT"
-homepage = "https://github.com/wangsl/openidea-bpmn-viewer"
+homepage = "https://github.com/allon2/openidea-bpmn-viewer"
 change-notes = "0.1.0 — 首个版本：BPMN 流程图预览与可视化编辑、WorkFlow 工具窗口、查看源码（在内置文本编辑器打开）。"
+change-notes-file = "CHANGELOG.md"
 categories = ["tools", "frameworks"]
 # ^1.19（OpenIDEA 0.1.56+）：openIn 菜单与 editor.open-as-text 都是 API 1.19。
 engines.openidea = "^1.19"
