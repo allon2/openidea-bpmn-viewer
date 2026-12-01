@@ -66,4 +66,4 @@ Requires OpenIDEA 0.1.56+ (plugin API 1.19: Open In menu entries and
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE) · [中文说明](README.zh-CN.md)
