@@ -56,8 +56,8 @@ openidea-plugin check .
 - **From the marketplace:** Settings › Plugins › Available › *BPMN Viewer*
   (listed in the [community registry](https://github.com/l0ng-ai/openidea-plugins)).
 - **From a package file:** Settings › Plugins › _Install Plugin from Package
-  File…_ with the `wangsl.bpmn-viewer-<version>.oiplugin` attached to a
-  [release](https://github.com/wangsl/openidea-bpmn-viewer/releases).
+  File…_ with the `allon2.bpmn-viewer-<version>.oiplugin` attached to a
+  [release](https://github.com/allon2/openidea-bpmn-viewer/releases).
 - **For development:** `openidea-plugin link .` loads the folder directly;
   the edit loop is `openidea-plugin build` then Settings › Plugins › _Reload_.
 

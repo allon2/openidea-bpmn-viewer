@@ -1,4 +1,4 @@
-id = "wangsl.bpmn-viewer"
+id = "allon2.bpmn-viewer"
 name = "BPMN Viewer"
 version = "0.1.0"
 description = "Preview of BPMN 2.0 process diagrams (Activiti/Flowable/Camunda). Renders the BPMNDI layout beside the XML; auto-lays out processes that have no diagram section. The toolbar 保存 button writes edits back to the document and saves them to disk."
