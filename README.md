@@ -1,69 +1,69 @@
 # BPMN Viewer for OpenIDEA
 
-An [OpenIDEA](https://github.com/l0ng-ai/openidea) plugin that previews and
-edits BPMN 2.0 process diagrams (Activiti / Flowable / Camunda) — without
-leaving the IDE.
+一个 [OpenIDEA](https://github.com/l0ng-ai/openidea) 插件：在 IDE 内直接预览和编辑
+BPMN 2.0 流程图（Activiti / Flowable / Camunda），无需离开 IDE。打开任意 `.bpmn`
+文件即可看到渲染好的流程图，拖动节点即可编辑并把修改保存回文件；右侧的 WorkFlow
+工具窗口会列出工程里的全部流程图。
 
-## Features
+[English](README.en.md)
 
-- **Diagram preview** of `.bpmn` / `.bpmn20.xml` / `.bpmn.xml` files: renders
-  the BPMNDI layout beside (or instead of) the XML.
-- **Visual editing**: drag nodes (flows stretch automatically), add nodes and
-  sequence flows on the canvas, delete elements, and save back to the
-  document — the toolbar 保存 button writes the edits into the IDE document
-  and saves the file to disk (shared undo history with the text editor).
-- **WorkFlow tool window** (right side): lists every BPMN file in the project
-  with its `<process>` id / name, searchable; double-click a row to open it.
-  Reachable from the editor's **Open In** menu too (*BPMN Viewer: Show
-  WorkFlow*).
-- **查看源码 (View Source)** button: opens the file in the IDE's built-in text
-  editor (the same document, undo history and Save).
-- Auto-layout for processes that have no `<bpmndi:BPMNDiagram>` section.
-- Copy the diagram as PNG to the clipboard, export it as SVG.
+## 功能
 
-## Capabilities and why they are needed
+- **流程图预览**：打开 `.bpmn` / `.bpmn20.xml` / `.bpmn.xml` 文件即渲染
+  BPMNDI 图形，可以和 XML 并排查看，也可以单独显示。
+- **可视化编辑**：拖动节点（连线自动跟随）、在画布上添加节点和连线、
+  删除元素，然后点工具栏的 **保存**，把修改写回 IDE 文档并保存到磁盘
+  ——与文本编辑器共用撤销历史。
+- **WorkFlow 工具窗口**（右侧）：列出工程里所有 BPMN 文件及其
+  `<process>` id / name，支持搜索；双击某一行即可打开。也可以从编辑器的
+  **Open In** 菜单进入（*BPMN Viewer: Show WorkFlow*）。
+- **查看源码** 按钮：在 IDE 内置的文本编辑器中打开该文件（同一个文档，
+  共用撤销历史和保存）。
+- 没有 `<bpmndi:BPMNDiagram>` 节的流程会自动布局。
+- 支持把流程图复制为 PNG、导出为 SVG。
 
-| Capability | Why |
+## 所需权限及原因
+
+| 权限 | 原因 |
 |---|---|
-| `ide.commands` | Runs the IDE's Save All (`file.save`) to write preview edits to disk, after the page has written them into the document. |
-| `events` | Subscribes to `file-saved` so the preview can confirm the file was really written to disk before reporting success. |
-| `project.read` | The WorkFlow tool window scans the project for BPMN files (`Project::find_files`) and reads them to extract `<process>` id/name. |
-| `clipboard` *(optional)* | The 复制图片 button copies the rendered diagram as a PNG. Without the grant only that button is disabled; everything else works. |
+| `ide.commands` | 执行 IDE 的 Save All（`file.save`），在页面把修改写入文档之后把文件保存到磁盘。 |
+| `events` | 订阅 `file-saved`，确认文件真的落盘了再回报页面。 |
+| `project.read` | WorkFlow 工具窗口要扫描工程里的 BPMN 文件（`Project::find_files`），并读取其中的 `<process>` id / name。 |
+| `clipboard`（可选） | 「复制图片」按钮把渲染好的流程图复制为 PNG；未授权时仅该按钮不可用，其余功能不受影响。 |
 
-No network access, no process execution.
+不访问网络，不执行外部进程。
 
-## Building
+## 构建
 
-Requires a Rust toolchain with the `wasm32-wasip2` target. The SDK dependency
-in `Cargo.toml` points at the OpenIDEA plugin SDK by git tag; to build against
-a local SDK checkout instead, point it at `sdk/rust/openidea-plugin` of that
-checkout.
+需要装有 `wasm32-wasip2` target 的 Rust 工具链。`Cargo.toml` 里的 SDK 依赖
+指向按 git tag 锁定的 OpenIDEA 插件 SDK；如果要对着本地 SDK 源码开发，把
+依赖改回那份 checkout 里的 `sdk/rust/openidea-plugin` 即可。
 
 ```sh
 cargo build --target wasm32-wasip2 --release
-# dist/plugin.wasm is the component referenced by plugin.toml
+# dist/plugin.wasm 就是 plugin.toml 里引用的组件
 ```
 
-Or with the `openidea-plugin` CLI, which also validates the package:
+也可以用 `openidea-plugin` CLI，它会顺带校验整个包：
 
 ```sh
 openidea-plugin build
 openidea-plugin check .
 ```
 
-## Installing
+## 安装
 
-- **From the marketplace:** Settings › Plugins › Available › *BPMN Viewer*
-  (listed in the [community registry](https://github.com/l0ng-ai/openidea-plugins)).
-- **From a package file:** Settings › Plugins › _Install Plugin from Package
-  File…_ with the `allon2.bpmn-viewer-<version>.oiplugin` attached to a
-  [release](https://github.com/allon2/openidea-bpmn-viewer/releases).
-- **For development:** `openidea-plugin link .` loads the folder directly;
-  the edit loop is `openidea-plugin build` then Settings › Plugins › _Reload_.
+- **从插件市场**：Settings › Plugins › Available › *BPMN Viewer*
+  （收录在[社区注册表](https://github.com/l0ng-ai/openidea-plugins)里）。
+- **从安装包文件**：Settings › Plugins › _Install Plugin from Package
+  File…_，选择 [Release](https://github.com/allon2/openidea-bpmn-viewer/releases)
+  里的 `allon2.bpmn-viewer-<version>.oiplugin`。
+- **开发调试**：`openidea-plugin link .` 直接加载目录；改完执行
+  `openidea-plugin build`，再到 Settings › Plugins › _Reload_ 重新加载。
 
-Requires OpenIDEA 0.1.56+ (plugin API 1.19: Open In menu entries and
-`editor.open-as-text`).
+需要 OpenIDEA 0.1.56 及以上（插件 API 1.19：Open In 菜单项和
+`editor.open-as-text`）。
 
-## Licence
+## 许可
 
-[MIT](LICENSE) · [中文说明](README.zh-CN.md)
+[MIT](LICENSE)
